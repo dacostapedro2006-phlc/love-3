@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Carta Interativa com Flores Encantadas</title>
+<style>
+html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    background: linear-gradient(135deg, #ffdde1 0%, #ee9ca7 100%);
+    font-family: 'Georgia', serif;
+    overflow: hidden;
+    position: relative;
+}
+
+/* Flores fofinhas com desabrochar e flutuação */
+.flower {
+    position: absolute;
+    width: 0;
+    height: 0;
+    border-radius: 50%;
+    opacity: 0;
+    transform: scale(0) rotate(0deg);
+    animation: bloom 3s ease-out forwards, floatUp 5s linear forwards;
+    box-shadow: 0 0 6px rgba(255,255,255,0.7);
+}
+
+@keyframes bloom {
+    0% { opacity: 0; transform: scale(0) rotate(0deg); }
+    50% { opacity: 1; transform: scale(0.8) rotate(var(--rot)); }
+    100% { opacity: 1; transform: scale(1.2) rotate(var(--rot)); }
+}
+
+@keyframes floatUp {
+    0% { transform: translateY(0px) scale(1); opacity: 1; }
+    100% { transform: translateY(-150px) scale(1.2); opacity: 0; }
+}
+
+/* Envelope e cartas */
+.envelope, .paper-stack {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    flex-direction: column;
+}
+
+.envelope {
+    cursor: pointer;
+    perspective: 1000px;
+    transition: transform 0.3s ease;
+}
+
+.envelope-back {
+    border: 3px solid #f5b7b1;
+    background: #fff0f5;
+    border-radius: 12px;
+    width: 280px;
+    height: 180px;
+    box-shadow: 0 8px 15px rgba(0,0,0,0.2);
+}
+
+.envelope-flap {
+    width: 0;
+    height: 0;
+    border-left: 50% solid transparent;
+    border-right: 50% solid transparent;
+    border-top: 90px solid #ffccd5;
+    transform-origin: top;
+    transition: transform 0.6s ease;
+    box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+}
+
+.envelope.opened .envelope-flap {
+    transform: rotateX(180deg);
+}
+
+.envelope-label {
+    position: absolute;
+    font-size: 1.3rem;
+    color: #d46a6a;
+    font-style: italic;
+    text-align: center;
+}
+
+/* Cartas */
+.paper-stack {
+    display: none;
+    flex-direction: column;
+    align-items: center;
+}
+
+.paper {
+    width: 90vw;
+    max-width: 300px;
+    background: #fff8f0;
+    border: 1px solid #f0d3d3;
+    border-radius: 10px;
+    padding: 20px;
+    box-shadow: 0 8px 20px rgba(0,0,0,0.25);
+    opacity: 0;
+    transform: translateY(50px) scale(0.8);
+    transform-origin: top center;
+    transition: all 0.5s ease;
+    text-align: center;
+}
+
+.paper.visible {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+}
+
+.paper h2 {
+    margin: 0 0 12px 0;
+    color: #e75480;
+    font-size: 22px;
+}
+
+.paper p {
+    margin: 6px 0;
+    font-size: 16px;
+    color: #555;
+}
+
+/* Botão fechar */
+.close-btn {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    background: #e75480;
+    color: white;
+    border: none;
+    border-radius: 50%;
+    width: 30px;
+    height: 30px;
+    font-size: 18px;
+    cursor: pointer;
+    box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+}
+</style>
+</head>
+<body>
+
+<script>
+// Controle do envelope e mensagens
+let envelopeOpened = false;
+
+// 20 mensagens com acentos, piadas e homenagem
+const messages = [
+    {
+        title: "Mensagem 1",
+        content: "Te amo mais do que palavras podem expressar.<br>Mas se tivesse que resumir: gosto de você. Muito. 💖"
+    },
+    {
+        title: "Mensagem 2",
+        content: "O amor é a nossa canção, o coração a melodia.<br>E no refrão só toca: quero namorar com você 🎶"
+    },
+    {
+        title: "Mensagem 3",
+        content: "Você é a razão do meu sorriso, o eco do meu coração.<br>Derrete esse seu coração só um pouquinho pra mim 🌸"
+    },
+    {
+        title: "Mensagem 4",
+        content: "Com você, todos os meus sonhos se tornam realidade.<br>E um deles é simples: me dá uma chance 💕"
+    },
+    {
+        title: "Mensagem 5",
+        content: "O amor é como um rio, sempre fluindo, sempre renovando.<br>E eu só quero fluir na sua direção 💖"
+    },
+    {
+        title: "Mensagem 6",
+        content: "Às vezes, a vida nos surpreende com algo mágico.<br>E às vezes ela só sussurra: gosto de você ✨"
+    },
+    {
+        title: "Mensagem 7",
+        content: "Cada momento contigo é um poema escrito pelo destino.<br>E em cada verso eu penso: quero namorar com você 🌹"
+    },
+    {
+        title: "Mensagem 8",
+        content: "Por que o livro foi ao médico? Porque ele tinha muitas páginas 😂<br>Mas nenhuma tão bonita quanto você."
+    },
+    {
+        title: "Mensagem 9",
+        content: "Tia Rapha… ou melhor, Raphaela 👀<br>A pessoa mais linda que tive o prazer de conhecer 💖"
+    },
+    {
+        title: "Mensagem 10",
+        content: "O que o tomate disse para o outro? Não fique vermelho 😆<br>Difícil é eu não ficar quando penso em você."
+    },
+    {
+        title: "Mensagem 11",
+        content: "Se você fosse um vegetal, seria um amor-ango 🥰<br>E eu continuaria gostando de você do mesmo jeito."
+    },
+    {
+        title: "Mensagem 12",
+        content: "Eu te amo até nos dias de chuva e nos dias de pizza 🍕🌧️<br>Principalmente nos dias em que penso em nós."
+    },
+    {
+        title: "Mensagem 13",
+        content: "Por que o computador foi ao médico? Porque estava com vírus 💻😂<br>Eu só estou com saudade mesmo."
+    },
+    {
+        title: "Mensagem 14",
+        content: "Você é meu café da manhã, almoço e jantar ☕🍰<br>E meu pensamento favorito antes de dormir."
+    },
+    {
+        title: "Mensagem 15",
+        content: "Se amar fosse crime, você seria minha prisão perpétua ❤️<br>E eu não pediria liberdade."
+    },
+    {
+        title: "Mensagem 16",
+        content: "O que o zero disse para o oito? Belo cinto 😆<br>E eu digo: que sorriso lindo o seu."
+    },
+    {
+        title: "Mensagem 17",
+        content: "Você é minha notificação favorita 📲💖<br>Especialmente quando aparece no meu pensamento."
+    },
+    {
+        title: "Mensagem 18",
+        content: "Se eu fosse um gato, passaria todas as minhas 9 vidas com você 🐱💞"
+    },
+    {
+        title: "Mensagem 19",
+        content: "Sorrir para você é meu exercício diário 😄<br>E pensar em você é meu descanso."
+    },
+    {
+        title: "Mensagem 20",
+        content: "Nosso amor é tipo Wi‑Fi: invisível, mas me conecta com tudo que é bom 💌"
+    },
+    {
+        title: "Mensagem 21",
+        content: "Não sei explicar direito…<br>Mas gosto de você de um jeito que dá vontade de tentar."
+    },
+    {
+        title: "Mensagem 22",
+        content: "Não é pressão, é só verdade:<br>quero namorar com você 💘"
+    },
+    {
+        title: "Mensagem 23",
+        content: "Se você soubesse quantas vezes eu penso em você…<br>Talvez desse risada, talvez desse uma chance 😌"
+    },
+    {
+        title: "Mensagem 24",
+        content: "Derrete esse seu coração bonito vai…<br>Prometo cuidar dele 💖"
+    },
+    {
+        title: "Mensagem 25",
+        content: "Às vezes não é amor à primeira vista.<br>É amor toda vez que penso em você."
+    },
+    {
+        title: "Mensagem 26",
+        content: "Raphaela, isso é só uma indireta 👀<br>Mas se quiser, vira direta."
+    },
+    {
+        title: "Mensagem 27",
+        content: "Não estou pedindo muito…<br>Só um sorriso seu e talvez uma chance."
+    },
+    {
+        title: "Mensagem 28",
+        content: "Se o destino já colocou você na minha vida,<br>Deixa eu tentar ficar mais tempo."
+    },
+    {
+        title: "Mensagem 29",
+        content: "Gosto de você nos detalhes,<br>No jeito, no sorriso e até no silêncio."
+    },
+    {
+        title: "Mensagem 30",
+        content: "Talvez isso seja só uma carta.<br>Ou talvez seja eu dizendo: quero você 💖"
+    }
+];
+
+
+// Criar envelope
+const envelope = document.createElement('div');
+envelope.className = 'envelope';
+document.body.appendChild(envelope);
+
+const back = document.createElement('div');
+back.className = 'envelope-back';
+envelope.appendChild(back);
+
+const flap = document.createElement('div');
+flap.className = 'envelope-flap';
+envelope.appendChild(flap);
+
+const label = document.createElement('div');
+label.className = 'envelope-label';
+label.textContent = 'Para você... ❤️';
+envelope.appendChild(label);
+
+// Criar papel
+const paperStack = document.createElement('div');
+paperStack.className = 'paper-stack';
+document.body.appendChild(paperStack);
+
+const paper = document.createElement('div');
+paper.className = 'paper';
+paperStack.appendChild(paper);
+
+const closeBtn = document.createElement('button');
+closeBtn.className = 'close-btn';
+closeBtn.textContent = '×';
+paper.appendChild(closeBtn);
+
+const titleElem = document.createElement('h2');
+paper.appendChild(titleElem);
+
+const contentElem = document.createElement('div');
+paper.appendChild(contentElem);
+
+// Função digitação respeitando HTML e caracteres especiais
+function typeText(el, html, speed=20){
+    el.innerHTML = '';
+    let i = 0;
+    const tempDiv = document.createElement('div');
+    tempDiv.innerHTML = html;
+    const nodes = Array.from(tempDiv.childNodes);
+
+    function typeNode(index){
+        if(index >= nodes.length) return;
+        const node = nodes[index];
+        if(node.nodeType === 3){ // texto
+            let text = node.textContent;
+            let j = 0;
+            function addChar(){
+                if(j < text.length){
+                    el.innerHTML += text[j++];
+                    setTimeout(addChar, speed);
+                } else {
+                    typeNode(index + 1);
+                }
+            }
+            addChar();
+        } else {
+            el.appendChild(node.cloneNode(true));
+            typeNode(index + 1);
+        }
+    }
+    typeNode(0);
+}
+
+// Exibir mensagem aleatória
+function showRandomMessage(){
+    const msg = messages[Math.floor(Math.random() * messages.length)];
+    titleElem.textContent = msg.title;
+    typeText(contentElem, msg.content, 20);
+    paper.classList.remove('visible');
+    setTimeout(()=> paper.classList.add('visible'), 50);
+}
+
+// Abrir envelope
+envelope.addEventListener('click', ()=>{
+    if(!envelopeOpened){
+        envelope.classList.add('opened');
+        flap.style.transform = 'rotateX(180deg)';
+        setTimeout(()=>{
+            envelope.style.display = 'none';
+            paperStack.style.display = 'flex';
+            showRandomMessage();
+        }, 600);
+        envelopeOpened = true;
+    }
+});
+
+// Próxima mensagem aleatória ao clicar na carta
+paperStack.addEventListener('click', (e)=>{
+    if(e.target !== closeBtn) showRandomMessage();
+});
+
+// Fechar carta
+closeBtn.addEventListener('click', ()=>{
+    paper.classList.remove('visible');
+    setTimeout(()=>{
+        paperStack.style.display = 'none';
+        envelope.style.display = 'flex';
+        envelope.classList.remove('opened');
+        flap.style.transform = '';
+        envelopeOpened = false;
+    }, 400);
+});
+
+// Criar flores desabrochando ao redor
+function createFlower(){
+    const f = document.createElement('div');
+    f.className = 'flower';
+    f.style.left = Math.random() * window.innerWidth + 'px';
+    f.style.top = Math.random() * window.innerHeight + 'px';
+    f.style.setProperty('--rot', (Math.random()*360)+'deg');
+    f.style.background = `radial-gradient(circle at center, 
+        hsl(${Math.random()*360}, 70%, 85%), 
+        hsl(${Math.random()*360}, 90%, 70%)
+    )`;
+    f.style.width = f.style.height = '0px';
+    document.body.appendChild(f);
+    setTimeout(()=> f.style.width = f.style.height = '15px', 50);
+    setTimeout(()=> f.remove(), 5000);
+}
+
+setInterval(createFlower, 600);
+
+</script>
+</body>
+</html>
